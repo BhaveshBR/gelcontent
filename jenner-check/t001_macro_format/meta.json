@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_macro_format",
+  "source_file": "gelcorp/shared/code/format.sas",
+  "source_blob_sha": "e09875683e067fba5e68852ce07cb5ea48a82f50",
+  "source_commit": "fea41f0e0feba91a6235ae0a15dd11eaba88c882",
+  "notes": "%format macro definition byte-identical to upstream, plus a small caller with a 3-row mock lookup table and a PROC PRINT applying the generated $LOP2F format."
+}
