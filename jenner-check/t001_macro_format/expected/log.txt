@@ -1,0 +1,173 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          /* **************************************************************** */
+5          /* FORMAT                                                           */
+6          /*                                                                  */
+7          /* The format macro can be called from a post process step of a dw  */
+8          /* table create.                                                    */
+9          /*                                                                  */
+10         /* Parameters                                                       */
+11         /*                                                                  */
+12         /* start : the name of the start variable                           */
+13         /* label : the name of the label                                    */
+14         /* fmtname : the name to give the format                            */
+15         /* type: the type of format                                         */
+16         /*                                                                  */
+17         /*                                                                  */
+18         /* DEVELOPMENT/MAINTENANCE HISTORY                                  */
+19         /* DATE        BY          NOTE                                     */
+20         /* ================================================================ */
+21         /* 16MAR2002   SASGNN      Initial Creation.                        */
+22         /* 10MAR2004   SASGNN      Pass in value to use as other            */
+23         /* **************************************************************** */
+24
+25         /* **************************************************************** */
+26         /* Copyright (c) 2002 by SAS Institute, Inc., Cary, NC 27513 USA    */
+27         /* --- All Rights Reserved                                          */
+28         /* **************************************************************** */
+29
+30         %macro format(dsname=parmdl.loplook2,
+31                       start=c_lop,
+32                       label=label,
+33                       fmtname=lop2f,
+34                       type=C,
+35                       desc=LOP2 Format,
+36         				  otherval=
+37                      ) ;
+38
+39
+40         %if otherval=%str() %then otherval='Other';
+41
+42         data lookup;
+43         set &dsname(rename=(&start=start &label=label));
+44
+45         run;
+46
+47
+48
+49         data lookup;
+50           set lookup;
+51           fmtname="&fmtname";
+52           type="&type";
+53           hlo=' ';
+54
+55         run;
+56
+57         data lookup2;
+58
+59           fmtname="&fmtname";
+60           type="&type";
+61           hlo='O';
+62           label="&otherval";
+63
+64         run;
+65
+66         data lookup;
+67         set lookup lookup2;
+68         run;
+69
+70
+71         proc format library=formats cntlin=lookup;
+72          run;
+73
+74         %if &type=C %then %let fmtype=formatc;
+75         %else %let fmtype=format;
+76
+77         %macro old;
+78         /* commented out viya does not have proc catalog */
+79         proc catalog catalog=formats.formats;
+80            modify &fmtname (description="&desc")
+81               /entrytype=&fmtype;
+82            quit;
+83         %mend;
+84
+85         %mend;
+86
+87         /* caller: mock lookup table with the shape the macro expects */
+88         libname formats "%sysfunc(pathname(work))";
+NOTE: Libref FORMATS refers to the same physical library as WORK.
+NOTE: Libref FORMATS was successfully assigned as follows:
+      Engine:        PARQUET
+      Physical Name: /tmp/work/r_c4f3d0a46c1449fa8493206d0b78e65d/work/058c41a9-6532-42c2-9fef-0894d667b7e8
+89         options fmtsearch=(formats work);
+NOTE: Option FMTSEARCH changed to FORMATS WORK.
+90
+91         data work.loplook;
+92           length c_lop $4 label $20;
+93           input c_lop $ label &;
+94           datalines;
+98         ;
+99         run;
+
+NOTE: The data set WORK.LOPLOOK has 3 observations and 2 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+100
+101        %format(dsname=work.loplook, start=c_lop, label=label, fmtname=lop2f, type=C, desc=LOP2 Format, otherval=Other);
+
+NOTE: There were 3 observations read from the data set WORK.LOPLOOK.
+NOTE: The data set WORK.LOOKUP has 3 observations and 2 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 3 observations read from the data set WORK.LOOKUP.
+NOTE: The data set WORK.LOOKUP has 3 observations and 5 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+
+NOTE: The data set WORK.LOOKUP2 has 1 observations and 4 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 3 observations read from the data set WORK.LOOKUP.
+NOTE: There were 1 observations read from the data set WORK.LOOKUP2.
+NOTE: The data set WORK.LOOKUP has 4 observations and 5 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+NOTE: Format $LOP2F has been output.
+NOTE: PROCEDURE FORMAT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+102
+103        data work.test;
+104          input code $;
+105          datalines;
+109        ;
+110        run;
+
+NOTE: The data set WORK.TEST has 3 observations and 1 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+111
+112        proc print data=work.test;
+113          format code $lop2f.;
+114        run;
+
+NOTE: There were 3 observations read from the data set WORK.TEST.
+NOTE: PROCEDURE PRINT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
